@@ -63,7 +63,11 @@ pip install -r requirements.txt
 
 4. **Configure environment:**
 ```bash
-# Edit .env file and add:
+# Copy the example file and fill in your own values
+cp .env.example .env
+```
+```bash
+# Edit .env and add:
 AZURE_TENANT_ID=your-tenant-id
 AZURE_USER_EMAIL=your-admin-email@company.com
 ```
@@ -204,6 +208,8 @@ cat ~/.ms365-ai/actions.log | jq -r .action_type | sort | uniq -c
 
 ### Environment Variables (.env)
 
+A template with placeholders lives in [`.env.example`](.env.example) — copy it to `.env` and fill in your own tenant.
+
 ```env
 # Azure Tenant ID (required)
 AZURE_TENANT_ID=12345678-1234-1234-1234-123456789012
@@ -295,7 +301,8 @@ ms365-access-manager/
 │   └── HANDOFF.md              # MVP1 handoff document
 ├── main.py                     # Entry point
 ├── requirements.txt            # Python dependencies
-├── .env                        # Configuration (not committed)
+├── .env.example                # Config template with placeholders (committed)
+├── .env                        # Your actual config (not committed)
 └── README.md                   # This file
 ```
 

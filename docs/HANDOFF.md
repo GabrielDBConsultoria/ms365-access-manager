@@ -63,8 +63,8 @@ MS365 Access Manager is a fully functional MCP Server that enables Claude to man
 |------|---------|
 | `main.py` | Entry point for MCP server |
 | `README.md` | User documentation |
-| `SPEC.md` | Technical specification |
-| `PLAN.md` | Execution plan |
+| `docs/SPEC.md` | Technical specification |
+| `docs/PLAN.md` | Execution plan |
 | `src/server.py` | MCP server + tool routing |
 | `src/tools/teams.py` | Teams tool implementation |
 | `src/tools/sharepoint.py` | SharePoint tool implementation |
@@ -248,10 +248,10 @@ A: MVP1 is production-ready for the two tools in scope (Teams external guests, S
 ## Questions?
 
 Refer to:
-- **README.md** — Usage guide
-- **SPEC.md** — Technical details
-- **PLAN.md** — Implementation timeline
-- **final_verification.py** — Verification logic
+- **[../README.md](../README.md)** — Usage guide
+- **[SPEC.md](SPEC.md)** — Technical details
+- **[PLAN.md](PLAN.md)** — Implementation timeline
+- **[../final_verification.py](../final_verification.py)** — Verification logic
 - **~/.ms365-ai/actions.log** — Audit trail
 
 ---

@@ -288,6 +288,11 @@ ms365-access-manager/
 │   ├── test_teams_tool.py     # Teams tool tests
 │   ├── test_sharepoint_tool.py # SharePoint tool tests
 │   └── test_e2e.py            # End-to-end integration tests
+├── docs/
+│   ├── SPEC.md                 # Technical specification
+│   ├── PLAN.md                 # Execution plan
+│   ├── AZURE_SETUP.md          # Azure configuration guide
+│   └── HANDOFF.md              # MVP1 handoff document
 ├── main.py                     # Entry point
 ├── requirements.txt            # Python dependencies
 ├── .env                        # Configuration (not committed)
@@ -388,7 +393,8 @@ Internal use only. Contact your IT team for support.
 ## Questions?
 
 Refer to:
-- **SPEC.md** — Technical specification
-- **PLAN.md** — Implementation plan
-- **AZURE_SETUP.md** — Azure configuration guide
+- **[docs/SPEC.md](docs/SPEC.md)** — Technical specification
+- **[docs/PLAN.md](docs/PLAN.md)** — Implementation plan
+- **[docs/AZURE_SETUP.md](docs/AZURE_SETUP.md)** — Azure configuration guide
+- **[docs/HANDOFF.md](docs/HANDOFF.md)** — MVP1 handoff document
 - **~/.ms365-ai/actions.log** — Audit trail

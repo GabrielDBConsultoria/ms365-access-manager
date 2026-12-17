@@ -1,16 +1,18 @@
 # MS365 Access Manager - MCP Server
 
-An AI-driven tool to manage Microsoft 365 access (Teams meeting policies, SharePoint permissions) via conversational interface with Claude.
+An MCP prototype for reviewing Microsoft 365 access changes in Claude.
+
+**MVP1 status: local simulation.** The Teams and SharePoint tools demonstrate proposals, previews, confirmations, and local audit logging. Their execution paths do not apply changes to a Microsoft 365 tenant. See the [validation matrix](docs/HANDOFF.md#validation-status) before using these tools as evidence of access changes.
 
 ## Overview
 
-MS365 Access Manager is an MCP (Model Context Protocol) Server that enables Claude to safely manage Microsoft 365 access with a 4-step approval flow:
+MS365 Access Manager is an MCP (Model Context Protocol) server that demonstrates a four-step review flow followed by simulated execution:
 
 1. **Propose** — Tool suggests the action
 2. **Approve** — You review and approve
 3. **Preview** — Tool shows exact changes (dry-run)
 4. **Confirm** — You confirm the changes
-5. **Execute** — Tool applies the changes
+5. **Simulate execution** — Tool returns a simulated result and records it locally
 
 All actions are logged to an audit trail for compliance.
 
@@ -19,13 +21,13 @@ All actions are logged to an audit trail for compliance.
 ## Features
 
 ### Teams Tool
-- Enable external guest access in Teams meetings
-- Manage meeting policies per user
+- Preview the intended change to external guest access for a Teams meeting organizer
+- Simulate the application of a meeting policy
 - 4-step approval flow with preview
 
 ### SharePoint Tool
-- Add users to SharePoint sites
-- Assign roles: Viewer, Member, Owner
+- Preview and simulate granting site access
+- Preview role choices: Viewer, Member, Owner
 - 4-step approval flow with preview
 
 ### Security
@@ -40,10 +42,7 @@ All actions are logged to an audit trail for compliance.
 
 ### Prerequisites
 - Python 3.11+ installed
-- A Microsoft 365 account with at least one of these Microsoft Entra roles, depending on which tool(s) you'll use — **Global Administrator is not required**:
-  - **Teams Administrator** — needed for `teams_enable_external_guests`
-  - **SharePoint Administrator** (or **Groups Administrator**) — needed for `sharepoint_add_user`
-  - See [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md) for how to assign these roles and the official Microsoft sources behind this requirement
+- No Microsoft 365 administrative role is needed for local simulation. The [setup guide](docs/AZURE_SETUP.md#required-role-not-global-admin) lists role candidates for future live use, to be verified per operation. Do not assign Global Administrator for this prototype.
 - Claude Pro subscription (for MCP access)
 
 ### Installation
@@ -115,7 +114,7 @@ Claude will:
 - Ask for approval
 - Show preview of changes
 - Ask for confirmation
-- Execute and confirm success
+- Return a simulated execution result; verify any real access change separately
 
 ---
 
@@ -123,7 +122,7 @@ Claude will:
 
 ### `teams_enable_external_guests`
 
-Enable external guest access in Teams for a user.
+Preview and simulate a Teams meeting policy change for an organizer.
 
 **Usage:**
 ```
@@ -137,14 +136,13 @@ Enable external guest access in Teams for a user.
 - `dry_run`: Internal - set by tool during preview
 - `approval_confirmed`: Internal - set by tool after user confirmation
 
-**Risk Level:** Low
-**Impact:** User can invite external attendees to Teams meetings
+**Intended effect of a live integration:** Change an organizer’s ability to host external attendees. MVP1 does not change the tenant.
 
 ---
 
 ### `sharepoint_add_user`
 
-Add a user to a SharePoint site with specified role.
+Preview and simulate assigning a specified role on a SharePoint site.
 
 **Usage:**
 ```
@@ -162,14 +160,13 @@ Add a user to a SharePoint site with specified role.
 - `dry_run`: Internal - set by tool during preview
 - `approval_confirmed`: Internal - set by tool after user confirmation
 
-**Risk Level:** Low
-**Impact:** User gets specified access to SharePoint site
+**Intended effect of a live integration:** Grant the specified role on the target site. Owner grants full control. MVP1 does not grant access.
 
 ---
 
 ## Audit Trail
 
-All actions are logged to: `~/.ms365-ai/actions.log`
+The prototype records workflow events in `~/.ms365-ai/actions.log`. The sample below is synthetic. A `success` entry records the simulated tool result, not a successful tenant write.
 
 ### Log Format (JSONL)
 
@@ -232,15 +229,7 @@ LOG_FILE=actions.log
 
 ### Authentication Flow
 
-On first run:
-1. Browser opens automatically
-2. Azure AD login screen appears
-3. You authenticate with an account holding the role(s) listed in [Prerequisites](#prerequisites) — Teams Administrator and/or SharePoint Administrator, not Global Admin
-4. Browser redirects to localhost
-5. Token is obtained and cached for the session
-6. Tool is ready to use
-
-**Important:** Token is ephemeral (session-scoped). Each new session requires re-authentication.
+When the client actually requests an access token, it displays a sign-in URL and a device code. Open the displayed URL in a browser, enter the code, and sign in with the intended account. The client polls Microsoft Entra until authentication completes; the browser does not send a token to localhost. Starting the MCP server or running a simulation does not prove a token was acquired. See [Device Code Flow setup](docs/AZURE_SETUP.md#device-code-flow-authentication).
 
 ---
 
@@ -252,13 +241,10 @@ On first run:
 
 ### "Authentication failed"
 - Ensure the account has the required role (Teams Administrator / SharePoint Administrator) — see [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md)
-- Check firewall allows localhost:8000
-- Try authenticating again (timeout: ~10 minutes)
+- If a token request showed a device code, use the displayed sign-in URL and check whether the code expired. Request a fresh code if needed.
 
 ### "Permission denied" from Graph API
-- Verify the account was actually granted the role for the tool you're calling (Teams Administrator for Teams, SharePoint Administrator for SharePoint) — Global Admin is not a workaround if the specific role wasn't assigned
-- Wait 5-10 minutes for Graph API permissions to propagate
-- Try again
+- For a live integration, verify the tenant, the signed-in account’s role, and the client’s delegated permissions and consent for the specific endpoint. See the [setup guide](docs/AZURE_SETUP.md#graph-permissions-for-a-future-live-integration).
 
 ### "Module not found" errors
 ```bash
@@ -374,8 +360,8 @@ This is MVP1 (Minimum Viable Product 1). Future versions may include:
 
 ### Current Scope (MVP1)
 
-✅ Teams: Enable external guests  
-✅ SharePoint: Add user to site  
+✅ Teams: Simulate an external guest access change  
+✅ SharePoint: Simulate granting a site role  
 ✅ Both: 4-step approval flow  
 ✅ Logging: JSONL audit trail  
 ✅ Auth: Device Code Flow  
@@ -387,11 +373,10 @@ This is MVP1 (Minimum Viable Product 1). Future versions may include:
 ### Production Readiness
 
 **Before production use:**
-1. Implement actual Graph API calls (currently simulated)
-2. Add error handling for Graph API failures
-3. Set up monitoring and alerting
-4. Establish backup/recovery procedures
-5. Train users on approval workflow
+1. Implement live operations and verify that each intended change has a supported endpoint or administration interface.
+2. Verify the least-privileged role and permissions per operation; handle Graph or administration errors explicitly.
+3. With owner approval, validate the change and a read-back of the effective policy or role in a test tenant. Record the result per tool in the [validation matrix](docs/HANDOFF.md#validation-status).
+4. Establish monitoring and a reversal procedure before enabling production changes.
 
 ---
 

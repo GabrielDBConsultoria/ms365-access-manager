@@ -40,7 +40,10 @@ All actions are logged to an audit trail for compliance.
 
 ### Prerequisites
 - Python 3.11+ installed
-- Microsoft 365 tenant with Global Admin access
+- A Microsoft 365 account with at least one of these Microsoft Entra roles, depending on which tool(s) you'll use — **Global Administrator is not required**:
+  - **Teams Administrator** — needed for `teams_enable_external_guests`
+  - **SharePoint Administrator** (or **Groups Administrator**) — needed for `sharepoint_add_user`
+  - See [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md) for how to assign these roles and the official Microsoft sources behind this requirement
 - Claude Pro subscription (for MCP access)
 
 ### Installation
@@ -214,7 +217,8 @@ A template with placeholders lives in [`.env.example`](.env.example) — copy it
 # Azure Tenant ID (required)
 AZURE_TENANT_ID=12345678-1234-1234-1234-123456789012
 
-# Global Admin Email (required)
+# Admin account email (required) — needs Teams Administrator and/or
+# SharePoint Administrator, not Global Admin. See docs/AZURE_SETUP.md.
 AZURE_USER_EMAIL=admin@company.com
 
 # MCP Server Configuration (optional)
@@ -231,7 +235,7 @@ LOG_FILE=actions.log
 On first run:
 1. Browser opens automatically
 2. Azure AD login screen appears
-3. You authenticate with your Global Admin account
+3. You authenticate with an account holding the role(s) listed in [Prerequisites](#prerequisites) — Teams Administrator and/or SharePoint Administrator, not Global Admin
 4. Browser redirects to localhost
 5. Token is obtained and cached for the session
 6. Tool is ready to use
@@ -247,12 +251,12 @@ On first run:
 - Get it from Azure Portal → Azure AD → Properties
 
 ### "Authentication failed"
-- Ensure you're using Global Admin account
+- Ensure the account has the required role (Teams Administrator / SharePoint Administrator) — see [docs/AZURE_SETUP.md](docs/AZURE_SETUP.md)
 - Check firewall allows localhost:8000
 - Try authenticating again (timeout: ~10 minutes)
 
 ### "Permission denied" from Graph API
-- Verify you're using Global Admin account
+- Verify the account was actually granted the role for the tool you're calling (Teams Administrator for Teams, SharePoint Administrator for SharePoint) — Global Admin is not a workaround if the specific role wasn't assigned
 - Wait 5-10 minutes for Graph API permissions to propagate
 - Try again
 

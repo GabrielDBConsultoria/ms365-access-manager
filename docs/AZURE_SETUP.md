@@ -9,52 +9,37 @@
 
 ## Required Role (not Global Admin)
 
-The account used to authenticate only needs the **least-privileged Microsoft Entra role** for each tool it will use — a full **Global Administrator** is more access than this tool needs and shouldn't be assigned just to run it.
+The local simulations do not require a tenant role to apply a change, because they do not apply changes. For a future live integration, start with the operation-specific administrative roles below. These are candidates to verify against the exact endpoint and resource, not a validated permission matrix. Do not assign Global Administrator just to run this tool.
 
-| Tool | Minimum Microsoft Entra role |
+| Tool | Candidate Microsoft Entra role for a live integration |
 |------|-------------------------------|
 | `teams_enable_external_guests` | **Teams Administrator** |
 | `sharepoint_add_user` | **SharePoint Administrator** (or **Groups Administrator**, if the target site is backed by a Microsoft 365 Group) |
 
-If your account will use both tools, it needs both roles assigned — that's still far short of Global Administrator. Global Administrator will also work (it's a superset of every other role), but per Microsoft's own guidance it "should be limited to emergency scenarios when you can't use an existing role" — see [About the SharePoint Administrator role](https://learn.microsoft.com/sharepoint/sharepoint-admin-role) and [Microsoft Entra built-in roles — Teams Administrator](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#teams-administrator).
-
-To assign a role: Microsoft 365 admin center → **Users** → select the user → **Manage roles** → check **Teams Administrator** and/or **SharePoint Administrator**.
+Role references: [SharePoint Administrator](https://learn.microsoft.com/sharepoint/sharepoint-admin-role) and [Teams Administrator](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#teams-administrator). For a group-backed site, verify whether the intended operation is membership in the Microsoft 365 group or a direct SharePoint grant; the two are not interchangeable.
 
 ---
 
-## Graph API Permissions Required
+## Graph permissions for a future live integration
 
-### For Teams Tool (`teams_enable_external_guests`)
-- `Team.ReadWrite.All` — Modify Teams meeting policies
-
-### For SharePoint Tool (`sharepoint_add_user`)
-- `Sites.ReadWrite.All` — Read and write to SharePoint sites
-- `User.Read.All` — Read user information across the organization
-
-### General
-- `User.Read` — Basic user information
+The MVP1 Teams and SharePoint execution paths are simulated. They do not establish which Graph permissions are necessary or sufficient. For each live operation, document the supported endpoint or admin interface, delegated scopes and consent (if using Graph), operator role, and any tenant policy prerequisites. An Entra role does not itself grant delegated Graph permissions to the client. See [Microsoft Graph permissions](https://learn.microsoft.com/en-us/graph/permissions-overview).
 
 ---
 
 ## Device Code Flow Authentication
 
-### How it works:
-1. When the tool first runs, it uses `DeviceCodeCredential` from `azure-identity`
-2. Browser opens automatically with an Azure AD login screen
-3. You authenticate with an account that has the role listed in "Required Role" above
-4. Browser redirects back to localhost with an auth token
-5. Token is used for the session, then discarded
+1. When a code path requests a token through `DeviceCodeCredential`, the client displays a verification URL and a short-lived user code.
+2. Open the displayed URL yourself, enter the code, and sign in to the intended tenant. Complete any applicable verification or consent prompts.
+3. The client polls the Microsoft identity platform for the token. There is no redirect to a localhost callback.
+4. Token acquisition confirms authentication only. It does not prove that a particular Microsoft 365 operation is permitted or that any change was applied.
 
-### Key points:
-- **No hardcoded secrets** — secure by design
-- **Ephemeral** — new login per session (or short cache)
-- **User-controlled** — you approve the login, not an automated service account
+See [Microsoft identity platform: Device Code Flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code).
 
 ---
 
 ## Testing Auth
 
-Run this to verify imports work:
+Run this as a local import/setup check only. A passing result does not prove sign-in, token acquisition, or tenant writes:
 
 ```bash
 cd ms365-access-manager
@@ -74,17 +59,9 @@ Ready for Phase 1
 
 ---
 
-## Permission Setup (If Needed)
+## Client configuration
 
-If you need to grant these permissions to a service principal or app registration:
-
-1. Go to Azure Portal → App Registrations → Your App
-2. API Permissions → Add a permission
-3. Search for "Microsoft Graph"
-4. Add the permissions listed above
-5. Grant admin consent
-
-**For this MVP1:** no app registration is required — the account authenticates directly via Device Code Flow, so it just needs the Entra role(s) from "Required Role" above, not an app registration with admin-consented permissions.
+The credential code supplies a client ID. Device Code Flow does not use a localhost redirect or a client secret, but it still authenticates through an application identity. For future live use, verify that the selected client application, requested scopes, required consent, and tenant policies allow the intended operation. Do not grant broad scopes based on this guide alone.
 
 ---
 
@@ -92,8 +69,8 @@ If you need to grant these permissions to a service principal or app registratio
 
 | Issue | Solution |
 |-------|----------|
-| Browser doesn't open | Check firewall. Ensure localhost:8000 is accessible. |
-| Auth times out | Device code flow has ~10 min window. Try again. |
-| "Permission denied" from Graph API | Confirm the account has the specific role required for that tool (Teams Administrator / SharePoint Administrator) — Global Admin is not required and isn't a substitute if the role wasn't actually assigned. |
+| No browser opens | Open the verification URL printed by the client. If there is no code, confirm this code path actually requests a token. |
+| Device code expires | Start a new token request and use the newly issued code. |
+| "Permission denied" from a live API | Verify the tenant, endpoint, operator role, delegated scopes, consent, and applicable tenant policy. Do not assume a broader role fixes a missing scope. |
 | "Credential not found" | Restart Python. Cache may be stale. |
 
